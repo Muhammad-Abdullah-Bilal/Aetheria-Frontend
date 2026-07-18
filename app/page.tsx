@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 
 // API Base URL - FastAPI Backend
-const API_BASE = "http://localhost:8000";
+const API_BASE = "https://weather-agent.fastapicloud.dev";
 
 interface Message {
   role: string;
@@ -169,7 +169,7 @@ export default function Home() {
       console.error("Error during chat send:", err);
       setMessages(prev => [...prev, { 
         role: "assistant", 
-        content: "⚠️ Connection Error: Could not connect to the backend agent server. Please make sure the FastAPI server is running on http://127.0.0.1:8000." 
+        content: `⚠️ Connection Error: Could not connect to the backend agent server. Please make sure the FastAPI server is running at ${API_BASE}.` 
       }]);
     } finally {
       setIsLoading(false);
@@ -550,7 +550,7 @@ export default function Home() {
             </button>
           </form>
           <div className="max-w-3xl w-full mx-auto text-center text-[10px] opacity-50 mt-2 font-medium">
-            Aetheria can verify weather patterns using mock API queries. All temperature logs are saved dynamically.
+            Aetheria verifies weather patterns using live Open-Meteo API queries. All history logs are saved dynamically.
           </div>
         </footer>
 
