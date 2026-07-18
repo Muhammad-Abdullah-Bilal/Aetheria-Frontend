@@ -237,6 +237,33 @@ export default function Home() {
     });
   };
 
+  // Group consecutive tool messages into a single block for collapsible UI
+  const getGroupedItems = () => {
+    const items: { type: "message" | "tools"; message?: Message; tools?: { name: string; content: string }[] }[] = [];
+    let currentTools: { name: string; content: string }[] = [];
+
+    messages.forEach((msg) => {
+      if (msg.role === "tool") {
+        currentTools.push({
+          name: msg.name || "weather_tool",
+          content: msg.content
+        });
+      } else {
+        if (currentTools.length > 0) {
+          items.push({ type: "tools", tools: currentTools });
+          currentTools = [];
+        }
+        items.push({ type: "message", message: msg });
+      }
+    });
+
+    if (currentTools.length > 0) {
+      items.push({ type: "tools", tools: currentTools });
+    }
+
+    return items;
+  };
+
   // Theme Specific Gradient Classes
   const getThemeGradient = () => {
     switch (skyTheme) {
@@ -441,61 +468,89 @@ export default function Home() {
           ) : (
             // Active message dialogue list
             <div className="max-w-3xl w-full mx-auto flex flex-col gap-4">
-              {messages.map((msg, idx) => {
-                
+              {getGroupedItems().map((item, idx) => {
                 // 1. Tool execution formatting
-                if (msg.role === "tool") {
+                if (item.type === "tools" && item.tools) {
+                  const tools = item.tools;
                   return (
-                    <div key={idx} className="flex justify-center my-1.5 animate-fadeIn">
-                      <div className={`text-xs px-3 py-1.5 rounded-full flex items-center gap-1.5 border backdrop-blur-md
+                    <div key={idx} className="flex justify-center my-1.5 animate-fadeIn w-full">
+                      <details className={`group/details my-1 max-w-md w-full border rounded-xl text-xs backdrop-blur-md shadow-sm outline-none select-none
                         ${themeIsLight 
                           ? "bg-slate-900/5 border-slate-900/10 text-slate-700" 
                           : "bg-white/5 border-white/10 text-slate-300"}`}
                       >
-                        <Terminal size={12} className="opacity-75" />
-                        <span>Agent invoked: <strong className="font-semibold">{msg.name || "weather_system"}</strong></span>
-                      </div>
+                        <summary className="flex items-center justify-between p-2.5 cursor-pointer font-semibold list-none outline-none select-none">
+                          <div className="flex items-center gap-1.5">
+                            <Terminal size={14} className="opacity-75" />
+                            <span>Thinking Process ({tools.length} background task{tools.length > 1 ? 's' : ''})</span>
+                          </div>
+                          <ChevronRight size={14} className="opacity-60 group-open/details:rotate-90 transition-transform duration-200" />
+                        </summary>
+                        <div className={`border-t p-3 flex flex-col gap-2 font-mono text-[10px] max-h-48 overflow-y-auto rounded-b-xl
+                          ${themeIsLight
+                            ? "border-slate-900/10 bg-slate-900/5 text-slate-800"
+                            : "border-white/5 bg-black/20 text-slate-400"}`}
+                        >
+                          {tools.map((t, i) => (
+                            <div key={i} className={`flex flex-col gap-1 border-b pb-2 last:border-0 last:pb-0
+                              ${themeIsLight ? "border-slate-950/5" : "border-white/5"}`}
+                            >
+                              <span className={`font-semibold flex items-center gap-1.5
+                                ${themeIsLight ? "text-slate-950" : "text-white"}`}
+                              >
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                Executed Tool: {t.name}
+                              </span>
+                              <pre className="whitespace-pre-wrap pl-3 leading-normal">{t.content}</pre>
+                            </div>
+                          ))}
+                        </div>
+                      </details>
                     </div>
                   );
                 }
 
                 // 2. Chat bubbles (User & Assistant)
-                const isUser = msg.role === "user";
-                return (
-                  <div 
-                    key={idx} 
-                    className={`flex gap-3 max-w-[85%] w-fit animate-fadeIn
-                      ${isUser ? "ml-auto flex-row-reverse" : "mr-auto"}`}
-                  >
-                    {/* Avatar Icon */}
-                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center shadow-md shrink-0
-                      ${isUser 
-                        ? (themeIsLight ? "bg-slate-900 text-white" : "bg-white text-slate-950") 
-                        : (themeIsLight ? "bg-white/50 border border-slate-900/10 text-slate-950" : "bg-black/40 border border-white/10 text-white")}`}
+                if (item.type === "message" && item.message) {
+                  const msg = item.message;
+                  const isUser = msg.role === "user";
+                  return (
+                    <div 
+                      key={idx} 
+                      className={`flex gap-3 max-w-[85%] w-fit animate-fadeIn
+                        ${isUser ? "ml-auto flex-row-reverse" : "mr-auto"}`}
                     >
-                      {isUser ? <User size={16} /> : <Bot size={16} />}
-                    </div>
+                      {/* Avatar Icon */}
+                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center shadow-md shrink-0
+                        ${isUser 
+                          ? (themeIsLight ? "bg-slate-900 text-white" : "bg-white text-slate-950") 
+                          : (themeIsLight ? "bg-white/50 border border-slate-900/10 text-slate-950" : "bg-black/40 border border-white/10 text-white")}`}
+                      >
+                        {isUser ? <User size={16} /> : <Bot size={16} />}
+                      </div>
 
-                    {/* Chat Bubble Glass */}
-                    <div className={`p-4 rounded-2xl text-sm shadow-md leading-relaxed
-                      ${isUser 
-                        ? (themeIsLight 
-                            ? "bg-slate-900 text-white rounded-tr-none" 
-                            : "bg-white text-slate-950 rounded-tr-none")
-                        : (themeIsLight 
-                            ? "bg-white/45 border border-white/50 text-slate-950 rounded-tl-none" 
-                            : "bg-black/30 border border-white/5 text-slate-100 rounded-tl-none backdrop-blur-md")}`}
-                    >
-                      {isUser ? (
-                        <p className="whitespace-pre-wrap">{msg.content}</p>
-                      ) : (
-                        <div className="space-y-0.5">
-                          {renderMessageContent(msg.content)}
-                        </div>
-                      )}
+                      {/* Chat Bubble Glass */}
+                      <div className={`p-4 rounded-2xl text-sm shadow-md leading-relaxed
+                        ${isUser 
+                          ? (themeIsLight 
+                              ? "bg-slate-900 text-white rounded-tr-none" 
+                              : "bg-white text-slate-950 rounded-tr-none")
+                          : (themeIsLight 
+                              ? "bg-white/45 border border-white/50 text-slate-950 rounded-tl-none" 
+                              : "bg-black/30 border border-white/5 text-slate-100 rounded-tl-none backdrop-blur-md")}`}
+                      >
+                        {isUser ? (
+                          <p className="whitespace-pre-wrap">{msg.content}</p>
+                        ) : (
+                          <div className="space-y-0.5">
+                            {renderMessageContent(msg.content)}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                );
+                  );
+                }
+                return null;
               })}
 
               {/* Typing indicator spinner */}
