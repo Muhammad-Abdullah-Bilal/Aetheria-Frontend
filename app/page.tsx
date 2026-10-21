@@ -20,8 +20,18 @@ import {
   Moon
 } from "lucide-react";
 
-// API Base URL - FastAPI Backend
-const API_BASE = "https://weather-agent.fastapicloud.dev";
+// Helper to get the correct API Base URL
+// When running locally on localhost, connects to local FastAPI on port 8000
+// When deployed on Vercel, connects to FastAPI Cloud
+const getApiBase = (): string => {
+  if (process.env.NEXT_PUBLIC_API_URL) {
+    return process.env.NEXT_PUBLIC_API_URL;
+  }
+  if (typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")) {
+    return "http://localhost:8000";
+  }
+  return "https://weather-agent.fastapicloud.dev";
+};
 
 interface Message {
   role: string;
@@ -37,6 +47,7 @@ interface Session {
 }
 
 export default function Home() {
+  const API_BASE = getApiBase();
   const [sessions, setSessions] = useState<Session[]>([]);
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
